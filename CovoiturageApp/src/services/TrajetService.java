@@ -256,6 +256,7 @@ public class TrajetService {
                         rsChauffeur.getString("nom"),
                         rsChauffeur.getString("email"),
                         rsChauffeur.getString("password"));
+                    chauffeur.setId(chauffeurId);   // apply real DB id
                     chauffeur.setStatut(rsChauffeur.getString("statut"));
 
                     // Charger le véhicule
@@ -279,6 +280,7 @@ public class TrajetService {
                     rs.getInt("nb_places"),
                     rs.getDouble("prix"),
                     chauffeur);
+                trajet.setId(rs.getInt("id"));   // apply real DB id
                 trajet.setStatut(rs.getString("statut"));
                 liste.add(trajet);
             }

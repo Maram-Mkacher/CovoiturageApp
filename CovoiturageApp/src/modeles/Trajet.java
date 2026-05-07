@@ -75,6 +75,7 @@ public class Trajet {
     // ---- Setters ----
     public void setStatut(String statut) { this.statut = statut; }
     public void setPrix(double prix)     { this.prix = prix; }
+    public void setId(int id)            { this.id = id; }
 
     // ---- toString / equals / hashCode ----
     @Override

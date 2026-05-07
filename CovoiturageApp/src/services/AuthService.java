@@ -257,6 +257,7 @@ public class AuthService {
             case "ADMIN"     -> new Admin(nom, email, password);
             default          -> new Passager(nom, email, password);
         };
+        user.setId(id);      // CRITICAL: override the Java auto-increment with the real DB id
         user.setStatut(statut);
         return user;
     }

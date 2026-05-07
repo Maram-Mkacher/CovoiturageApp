@@ -419,9 +419,10 @@ public class Pages {
               + " — " + chauffeur.getVehicule().getImmatriculation() + "</span>"
             : "<span class='badge badge-red'>Aucun véhicule enregistré</span>";
 
-        // Mes trajets
+        // Mes trajets — load from DB, not from in-memory list (always empty after login)
         StringBuilder trajetsHtml = new StringBuilder();
-        List<Trajet> mesTrajets = chauffeur.getTrajets();
+        List<Trajet> mesTrajets = new services.TrajetService(new services.NotificationService())
+                                        .getTrajetsDuChauffeur(chauffeur.getId());
         if (mesTrajets.isEmpty()) {
             trajetsHtml.append("<p style='color:#718096;font-size:0.9rem'>Aucun trajet proposé.</p>");
         } else {

@@ -39,6 +39,7 @@ public abstract class User implements INotifiable {
     public String getStatut()    { return statut; }
 
     // ---- Setters ----
+    public void setId(int id)                { this.id = id; }
     public void setNom(String nom)           { this.nom = nom; }
     public void setEmail(String email)       { this.email = email; }
     public void setPassword(String password) { this.password = password; }

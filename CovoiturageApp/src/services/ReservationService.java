@@ -220,6 +220,7 @@ public class ReservationService {
                         rsPassager.getString("nom"),
                         rsPassager.getString("email"),
                         rsPassager.getString("password"));
+                    passager.setId(rsPassager.getInt("id"));   // apply real DB id
                     passager.setStatut(rsPassager.getString("statut"));
                 }
 
@@ -245,6 +246,7 @@ public class ReservationService {
                         rsTrajet.getInt("nb_places"),
                         rsTrajet.getDouble("prix"),
                         chauffeur);
+                    trajet.setId(rsTrajet.getInt("id"));   // apply real DB id
                     trajet.setStatut(rsTrajet.getString("statut"));
                 }
 
@@ -252,6 +254,7 @@ public class ReservationService {
                 MoyenPaiement moyen = new MoyenPaiement(
                     rs.getString("moyen_paiement"), "****", passager);
                 Reservation reservation = new Reservation(passager, trajet, moyen);
+                reservation.setId(rs.getInt("id"));   // apply real DB id
                 reservation.setStatut(rs.getString("statut"));
                 liste.add(reservation);
             }

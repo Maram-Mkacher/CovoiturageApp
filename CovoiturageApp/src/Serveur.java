@@ -55,8 +55,6 @@ public class Serveur {
     static User userConnecte = null;
 
     public static void main(String[] args) throws Exception {
-        chargerDonneesTest();
-    
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
 
         System.out.println("[INFO] Enregistrement des routes...");
@@ -99,29 +97,25 @@ System.out.println("✓ Route /evaluer enregistrée");
 server.createContext("/annuler",           new AnnulerReservationHandler());
 System.out.println("✓ Route /annuler enregistrée");
 
+server.createContext("/",                  exchange -> {
+    try {
+        String path = exchange.getRequestURI().getPath();
+        if (path.equals("/") || path.isEmpty()) {
+            redirect(exchange, "/login");
+        } else {
+            // Unknown path — redirect to login
+            redirect(exchange, "/login");
+        }
+    } catch (Exception e) { e.printStackTrace(); }
+});
+System.out.println("✓ Route / (catch-all) enregistrée");
+
         server.setExecutor(null);
         server.start();
         System.out.println("Serveur démarré sur http://localhost:8080");
     }
 
-    // ----------------------------------------------------------------
-    // Données de démonstration
-    // ----------------------------------------------------------------
-    static void chargerDonneesTest() throws Exception {
-        Chauffeur c = (Chauffeur) auth.creerCompte("Ali Ben Salem", "ali2@mail.com", "1234", "CHAUFFEUR");
-        auth.creerCompte("Sara Trabelsi",  "saraa@mail.com",    "1234", "PASSAGER");
-        auth.creerCompte("Youssef Kacem",  "yousseff@mail.com", "1234", "PASSAGER");
-        auth.creerCompte("Admin Principal","adminn@mail.com",   "1234", "ADMIN");
 
-        Vehicule v = new Vehicule("Peugeot", "308", "TU-123-TN");
-        c.setVehicule(v);
-
-        Date d1 = new Date(System.currentTimeMillis() + 2 * 24 * 3600 * 1000L);
-        Date d2 = new Date(System.currentTimeMillis() + 4 * 24 * 3600 * 1000L);
-        trajetService.proposerTrajet(c, "Tunis",  "Sousse",  d1, 3, 15.0);
-        trajetService.proposerTrajet(c, "Sousse", "Sfax",    d2, 2, 20.0);
-        trajetService.proposerTrajet(c, "Tunis",  "Bizerte", d1, 4, 10.0);
-    }
 
     // ----------------------------------------------------------------
     // Utilitaires
@@ -186,6 +180,24 @@ System.out.println("✓ Route /annuler enregistrée");
                     String pass  = p.get("password");
                     try {
                         userConnecte = auth.authentifier(email, pass);
+
+                        // If chauffeur, reload their vehicule from DB
+                        if (userConnecte instanceof Chauffeur) {
+                            try {
+                                java.sql.Connection conn = database.Database.getConnection();
+                                java.sql.PreparedStatement ps = conn.prepareStatement(
+                                    "SELECT * FROM vehicules WHERE chauffeur_id = ?");
+                                ps.setInt(1, userConnecte.getId());
+                                java.sql.ResultSet rs = ps.executeQuery();
+                                if (rs.next()) {
+                                    ((Chauffeur) userConnecte).setVehicule(new Vehicule(
+                                        rs.getString("marque"),
+                                        rs.getString("modele"),
+                                        rs.getString("immatriculation")));
+                                }
+                            } catch (java.sql.SQLException ignored) {}
+                        }
+
                         if (userConnecte instanceof Admin)    redirect(ex, "/admin");
                         else if (userConnecte instanceof Chauffeur) redirect(ex, "/proposer");
                         else redirect(ex, "/trajets");
@@ -316,8 +328,31 @@ System.out.println("✓ Route /annuler enregistrée");
                 if (!(userConnecte instanceof Chauffeur)) { redirect(ex, "/login"); return; }
                 if (ex.getRequestMethod().equals("POST")) {
                     Map<String, String> p = parseForm(ex);
+                    Chauffeur chauffeur = (Chauffeur) userConnecte;
                     Vehicule v = new Vehicule(p.get("marque"), p.get("modele"), p.get("immat"));
-                    ((Chauffeur) userConnecte).setVehicule(v);
+                    chauffeur.setVehicule(v);
+
+                    // Persist vehicule to DB
+                    try {
+                        java.sql.Connection conn = database.Database.getConnection();
+                        // Delete old vehicule for this chauffeur if any
+                        java.sql.PreparedStatement del = conn.prepareStatement(
+                            "DELETE FROM vehicules WHERE chauffeur_id = ?");
+                        del.setInt(1, chauffeur.getId());
+                        del.executeUpdate();
+                        // Insert new vehicule
+                        java.sql.PreparedStatement ps = conn.prepareStatement(
+                            "INSERT INTO vehicules (marque, modele, immatriculation, chauffeur_id) VALUES (?,?,?,?)");
+                        ps.setString(1, v.getMarque());
+                        ps.setString(2, v.getModele());
+                        ps.setString(3, v.getImmatriculation());
+                        ps.setInt(4, chauffeur.getId());
+                        ps.executeUpdate();
+                    } catch (java.sql.SQLException e) {
+                        redirect(ex, "/proposer?msg=Erreur+base+de+données+véhicule:+" + e.getMessage().replace(" ", "+"));
+                        return;
+                    }
+
                     redirect(ex, "/proposer?msg=Véhicule+enregistré+avec+succès");
                 }
             } catch (Exception e) { e.printStackTrace(); }

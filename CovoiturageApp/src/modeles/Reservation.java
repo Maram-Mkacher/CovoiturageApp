@@ -31,8 +31,9 @@ public class Reservation {
     public MoyenPaiement getMoyenPaiement()   { return moyenPaiement; }
 
     // ---- Setters ----
-    public void setStatut(String statut)      { this.statut = statut; }
-    public void setMoyenPaiement(MoyenPaiement mp) { this.moyenPaiement = mp; }
+    public void setId(int id)                          { this.id = id; }
+    public void setStatut(String statut)               { this.statut = statut; }
+    public void setMoyenPaiement(MoyenPaiement mp)     { this.moyenPaiement = mp; }
 
     // ---- toString / equals / hashCode ----
     @Override
